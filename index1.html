@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>韓國代購清單</title>
+<meta name="claude:search" content="韓國代購清單，多人共用的購物願望清單。朋友上傳商品照片、填店家和品名、用一到三顆星標示想要程度；採購的人依店家或朋友查看、篩選並打勾。藍色頁首配韓式包袱插圖。Shared Korea shopping list, wishlist, errand checklist.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10142b);--ink:light-dark(#161a33,#f1f2fb);--soft:light-dark(#5a5f7d,#abb0d0);--line:light-dark(#d9dcec,#333a63);--panel:light-dark(#f1f3fd,#1b2145);--blue:#2340c4;--link:light-dark(#2340c4,#9fb0ff);--pink:light-dark(#c9225f,#ff7fab);--star:light-dark(#d98200,#ffc933)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:10px;background:var(--panel);padding:8px 16px;font-weight:700}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:860px;margin:auto;padding-inline:16px}
+.main{background:var(--blue);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff;overflow:hidden}
+header .wrap{display:flex;align-items:end;justify-content:space-between;gap:12px;padding-top:22px}
+h1{font-size:clamp(32px,8vw,46px);line-height:1.1;margin:0 0 6px;font-weight:900}
+header p{margin:0 0 20px}
+header svg{width:clamp(112px,30vw,170px);flex:none;display:block}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex}
+nav button{flex:1;border-radius:0;background:none;border-bottom:4px solid transparent;padding:12px;color:var(--soft)}
+nav button[aria-current=page]{color:var(--ink);border-color:var(--pink)}
+</style>
+<header><div class="wrap">
+<div><h1>韓國代購清單</h1><p id="sum" aria-live="polite">讀取清單中…</p></div>
+<svg viewBox="0 0 170 124" aria-hidden="true"><path d="M20 124C0 92 22 58 64 50h44c42 8 62 42 44 74z" fill="#ff5c93"/><path d="M20 124C0 92 22 58 64 50h18L62 124z" fill="#ffc933"/><path d="M62 124 82 50h26l14 74z" fill="#fff"/><path d="M69 98 76 72h37l5 26z" fill="#19a89b"/><path d="M122 124 108 50c42 8 62 42 44 74z" fill="#d92c6d"/><path d="M10 88c16-7 34-6 59 10l-7 26H20C12 112 9 100 10 88z" fill="#ff9d3c"/><path d="M84 50C54 48 30 34 32 18c2-15 34-6 54 26z" fill="#ff86ae"/><path d="M88 50c30-2 54-16 52-32-2-15-34-6-54 26z" fill="#d92c6d"/><path d="M44 22c12 2 28 10 38 22" stroke="#d92c6d" stroke-width="3" fill="none"/><rect x="70" y="36" width="32" height="24" rx="10" fill="#ffe08a"/><path d="M78 40v16M94 40v16" stroke="#e0a100" stroke-width="2"/></svg>
+</div></header>
+<nav><div class="wrap"><button id="tabShop">去採購</button><button id="tabAdd">我要許願</button></div></nav>
+
+<style>
+main{padding-block:20px 80px}
+.tools{display:grid;gap:10px;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>select,.row>input{flex:1 1 140px}
+input:not([type=radio]):not([type=file]),select,textarea{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 12px;font-size:16px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip{flex:1 1 auto;padding-inline:12px}
+.group{margin-top:26px}
+.gh{display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--ink)}
+.gh h2{font-size:22px;line-height:1.25;margin:8px 0;flex:1;overflow-wrap:anywhere}
+.gh a{color:var(--link);padding:10px 0;font-weight:500;font-size:15px}
+.gh span{color:var(--soft);font-size:15px;white-space:nowrap}
+.item{display:grid;grid-template-columns:88px 1fr 52px;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.pic{width:88px;height:88px;padding:0;overflow:hidden;border-radius:12px;display:grid;place-items:center;color:var(--soft);font-size:13px;font-weight:400}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.item h3{font-size:18px;line-height:1.3;margin:0;overflow-wrap:anywhere}
+.item p{margin:2px 0 0;color:var(--soft);font-size:15px;overflow-wrap:anywhere}
+.item .note{color:var(--ink)}
+.stars{color:var(--star);font-weight:700;font-size:15px}
+.acts{display:flex;gap:4px;margin:2px 0 -8px -10px}
+.acts button{background:none;padding:8px 10px;font-size:14px;font-weight:500;color:var(--link)}
+.tick{width:52px;height:52px;padding:0;border:2.5px solid var(--link);background:none;border-radius:50%;display:grid;place-items:center}
+.tick svg{width:26px;opacity:0}
+.tick[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}.tick[aria-pressed=true] svg{opacity:1}
+.done h3{text-decoration:line-through}.done h3,.done .pic,.done .stars,.done .note{opacity:.55}
+.gone{color:var(--pink);font-weight:700}
+.empty{text-align:center;padding:44px 0}.empty h2{margin:0 0 6px;font-size:24px}.empty p{margin:0 auto 18px;max-width:28em;color:var(--soft)}
+</style>
+<main class="wrap">
+<section id="vShop">
+<div class="tools" id="tools" hidden>
+<div class="row"><button class="chip" data-star="0">全部</button><button class="chip" data-star="3">只看 ★★★</button><button class="chip" data-star="2">★★ 以上</button><button class="chip" id="hideDone">藏起已處理</button></div>
+<div class="row"><select id="by" aria-label="分組方式"><option value="store">依店家排</option><option value="who">依朋友排</option></select><input id="q" type="search" placeholder="找商品、店家、朋友" aria-label="搜尋"></div>
+</div>
+<div id="list"></div>
+<div class="empty" id="empty" hidden><h2 id="emT">清單還是空的</h2><p id="emP">加入第一樣想買的東西，就會依店家排好。</p><button class="main" id="emB">新增商品</button></div>
+</section>
+
+<style>
+#vAdd{max-width:600px;margin:auto}
+#vAdd form{display:grid;gap:18px}
+label.f,fieldset{display:block;font-weight:700;border:0;margin:0;padding:0}
+label.f>*{margin-top:6px;font-weight:400}legend{padding:0;margin-bottom:6px}
+.opt{color:var(--soft);font-weight:400;font-size:14px}
+.drop{display:grid;place-items:center;min-height:170px;border:2px dashed var(--link);border-radius:14px;background:var(--panel);cursor:pointer;overflow:hidden;text-align:center;font-weight:700;color:var(--link);position:relative}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.drop img{max-height:300px;max-width:100%;display:block}
+.drop:focus-within{outline:3px solid var(--pink)}
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rate label{position:relative;text-align:center;border:2px solid var(--line);border-radius:12px;padding:12px 4px;cursor:pointer;font-weight:700}
+.rate input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.rate b{display:block;color:var(--star);font-size:22px;line-height:1.3}
+.rate label:has(:checked){border-color:var(--pink);background:var(--panel)}
+.rate label:has(:focus-visible){outline:3px solid var(--pink)}
+.two{display:grid;grid-template-columns:1fr 110px;gap:12px}
+.info{background:var(--panel);border-radius:12px;padding:12px 14px;margin:0 0 18px}
+.err{color:var(--pink);font-weight:700;margin:0}
+.go{min-height:54px;font-size:18px;width:100%}
+details{margin-top:28px;border-top:1px solid var(--line)}summary{padding:14px 0;font-weight:700;cursor:pointer}
+details p{margin:0 0 10px;color:var(--soft)}details button{margin-top:10px}
+dialog{border:0;border-radius:16px;padding:16px;width:min(94vw,640px);max-height:94vh;background:var(--bg);color:var(--ink);text-align:center}
+dialog::backdrop{background:#000b}dialog img{max-width:100%;max-height:64vh;border-radius:10px}
+dialog h2{font-size:26px;line-height:1.25;margin:10px 0 0;overflow-wrap:anywhere}dialog p{margin:4px 0 14px;font-size:18px;overflow-wrap:anywhere}
+#toast{position:fixed;left:16px;right:16px;bottom:18px;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;z-index:9;min-height:52px}
+#toast span{flex:1}#toast button{background:none;color:inherit;text-decoration:underline}
+</style>
+<section id="vAdd" hidden>
+<p class="info" id="info" hidden>你目前沒有編輯權限。填好後按「複製文字」，連同照片傳給幫你代購的人就可以了。</p>
+<form id="form" novalidate>
+<div class="drop" id="drop"><span id="dropT">點這裡上傳商品照片</span><img id="prev" alt="商品照片預覽" hidden><input type="file" id="photo" accept="image/*" aria-label="上傳商品照片"></div>
+<label class="f">店家<input id="store" list="stores" autocomplete="off" placeholder="例如 Olive Young、大創、樂天超市"></label><datalist id="stores"></datalist>
+<label class="f">商品名稱<input id="name" autocomplete="off" placeholder="品牌＋品名最好找"></label>
+<fieldset><legend>有多想要？</legend><div class="rate">
+<label><input type="radio" name="star" id="s3" value="3"><b>★★★</b>最想要</label>
+<label><input type="radio" name="star" id="s2" value="2"><b>★★</b>想要</label>
+<label><input type="radio" name="star" id="s1" value="1"><b>★</b>還好</label></div>
+<p class="opt" style="margin:6px 0 0">行李箱空間有限，會從三顆星開始買。</p></fieldset>
+<div class="two"><label class="f">你的名字<input id="who" autocomplete="off" placeholder="幫誰買"></label><label class="f">數量<input id="qty" type="number" inputmode="numeric" min="1" max="99" value="1"></label></div>
+<label class="f">備註 <span class="opt">色號、尺寸、口味，可不填</span><textarea id="note" rows="2"></textarea></label>
+<p class="err" id="err" role="alert" hidden></p>
+<button class="main go" id="save">加入清單</button>
+<button type="button" id="cancel" hidden>取消修改</button>
+</form>
+<details id="imp"><summary>貼上朋友傳來的文字</summary><p>朋友用「複製文字」傳來的訊息，可以一次貼好幾則。</p><textarea id="paste" rows="5" aria-label="朋友傳來的文字"></textarea><button id="doImp">匯入清單</button></details>
+</section>
+</main>
+<dialog id="big"><img id="bImg" alt=""><h2 id="bName"></h2><p id="bNote"></p><button id="bX">關閉</button></dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>復原</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),L='★★★',W={3:'最想要',2:'想要',1:'還好'},HEAD='【韓國代購】';
+let db=null,assets=null,items=[],loaded=false,failed=false,mode='wait',star=0,hide=false,editing=null,file=null,oldPhoto='',busy=false,undo=null,tT;
+const nodes=new Map();
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const s=(v,n=200)=>String(v??'').trim().slice(0,n);
+const clean=(id,d)=>({id,store:s(d.store,80)||'未填店家',name:s(d.name,120)||'未填品名',who:s(d.who,40)||'未填名字',note:s(d.note,400),star:[1,2,3].includes(d.star)?d.star:1,qty:Math.min(99,Math.max(1,Math.floor(+d.qty)||1)),status:['got','none'].includes(d.status)?d.status:'todo',photo:/^[\w-]{8,64}$/.test(d.photo||'')?d.photo:'',at:+d.at||0});
+const key=v=>v.toLowerCase().replace(/\s+/g,'');
+try{$('who').value=localStorage.getItem('who')||''}catch{}
+
+function toast(m,fn){clearTimeout(tT);const old=undo;undo=fn||null;old?.end?.();$('toast').firstChild.textContent=m;$('toast').lastChild.hidden=!fn;$('toast').hidden=false;tT=setTimeout(()=>{$('toast').hidden=true;const u=undo;undo=null;u?.end?.()},fn?7000:3500)}
+$('toast').lastChild.onclick=()=>{const u=undo;undo=null;clearTimeout(tT);$('toast').hidden=true;u?.back()};
+
+function setMode(m){mode=m;const c=m==='copy';$('info').hidden=!c;$('drop').hidden=c||(m==='edit'&&!assets);$('imp').hidden=m!=='edit';label();draw()}
+function label(){$('save').textContent=busy?'儲存中…':mode==='copy'?'複製文字':mode==='wait'?'連線中…':editing?'儲存修改':'加入清單';$('save').disabled=busy||mode==='wait';$('cancel').hidden=!editing}
+const denied=e=>/denied|not_granted|forbidden|permission|disabled/i.test((e?.code||'')+(e?.message||''));
+function fail(e){if(denied(e)){setMode('copy');toast('你沒有編輯權限，沒有存進去')}else toast('沒有存成功，請檢查網路後再試一次')}
+
+function show(t,push=true){const a=t==='add';$('vShop').hidden=a;$('vAdd').hidden=!a;$('tabShop').toggleAttribute('aria-current',false);$('tabAdd').toggleAttribute('aria-current',false);$(a?'tabAdd':'tabShop').setAttribute('aria-current','page');if(push&&location.hash.slice(1)!==t)location.hash=t}
+$('tabShop').onclick=()=>show('shop');$('tabAdd').onclick=()=>show('add');$('emB').onclick=()=>{if(items.length){star=0;hide=false;$('q').value='';draw()}else show('add')};
+addEventListener('hashchange',()=>show(location.hash==='#add'?'add':'shop',false));
+
+function card(i){
+ const by=$('by').value,sig=JSON.stringify([i,by,mode]);let c=nodes.get(i.id);if(c?.sig===sig)return c.e;
+ const e=el('article','item'+(i.status==='todo'?'':' done'));
+ const p=el('button','pic');p.setAttribute('aria-label','放大看 '+i.name);p.dataset.k='p'+i.id;
+ if(i.photo){const g=el('img');g.alt='';g.loading='lazy';g.src='/_blob/'+i.photo;g.onerror=()=>{p.textContent='照片載入失敗'};p.append(g)}else p.textContent='沒有照片';
+ p.onclick=()=>zoom(i);
+ const b=el('div');b.append(el('h3','',i.name+(i.qty>1?' × '+i.qty:'')),el('div','stars',L.slice(0,i.star)+' '+W[i.star]));
+ if(i.note)b.append(el('p','note',i.note));
+ b.append(el('p','',by==='store'?'幫 '+i.who+' 買':i.store));
+ if(i.status==='none')b.append(el('p','gone','買不到'));
+ e.append(p,b);
+ if(mode==='edit'){
+  const a=el('div','acts');
+  for(const [x,f] of [[i.status==='none'?'改回待買':'買不到',()=>mark(i,i.status==='none'?'todo':'none')],['修改',()=>edit(i)],['刪除',()=>del(i)]]){const k=el('button','',x);k.onclick=f;k.dataset.k=x+i.id;a.append(k)}
+  b.append(a);
+  const t=el('button','tick');t.dataset.k='t'+i.id;t.setAttribute('aria-pressed',i.status==='got');t.setAttribute('aria-label','買到了：'+i.name);
+  t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5 10 18 20 6"/></svg>';
+  t.onclick=()=>mark(i,i.status==='got'?'todo':'got');e.append(t);
+ }
+ nodes.set(i.id,{sig,e});return e}
+
+function draw(){
+ const k=document.activeElement?.dataset?.k,q=key($('q').value),by=$('by').value;
+ const todo=items.filter(i=>i.status==='todo'),top=todo.filter(i=>i.star===3).length,got=items.filter(i=>i.status==='got').length;
+ $('sum').textContent=!loaded?(failed?'登入 Claude 才看得到清單':'讀取清單中…'):!items.length?'等大家來許願':todo.length?`還有 ${todo.length} 樣要買，${top} 樣最想要`+(got?`，已買 ${got} 樣`:''):`全部處理完了，買到 ${got} 樣`;
+ document.querySelectorAll('[data-star]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.star===star));$('hideDone').setAttribute('aria-pressed',hide);
+ $('tools').hidden=!items.length;
+ const v=items.filter(i=>i.star>=star&&!(hide&&i.status!=='todo')&&(!q||key(i.name+i.store+i.who+i.note).includes(q)));
+ const g=new Map();for(const i of v){const x=key(i[by]);g.has(x)||g.set(x,[]);g.get(x).push(i)}
+ const left=a=>a.filter(i=>i.status==='todo');
+ const gs=[...g.values()].sort((a,b)=>left(b).filter(i=>i.star===3).length-left(a).filter(i=>i.star===3).length||left(b).length-left(a).length||a[0][by].localeCompare(b[0][by],'zh-Hant'));
+ $('list').replaceChildren(...gs.map(a=>{
+  a.sort((x,y)=>(x.status!=='todo')-(y.status!=='todo')||y.star-x.star||x.at-y.at);
+  const d=el('div','group'),h=el('div','gh');h.append(el('h2','',a[0][by]),el('span','',left(a).length?`剩 ${left(a).length} 樣`:'完成'));
+  if(by==='store'&&a[0].store!=='未填店家'){const m=el('a','','找地圖');m.href='https://map.naver.com/p/search/'+encodeURIComponent(a[0].store);m.target='_blank';m.rel='noopener';h.append(m)}
+  d.append(h,...a.map(card));return d}));
+ const no=loaded||failed;$('empty').hidden=!no||v.length>0;
+ if(failed&&!loaded){$('emT').textContent='還看不到清單';$('emP').textContent='清單要登入 Claude 才能讀取。你還是可以先填好想買的東西，複製文字傳給代購的人。';$('emB').textContent='填寫想買的東西'}
+ else{$('emT').textContent=items.length?'沒有符合的商品':'清單還是空的';$('emP').textContent=items.length?'換個篩選條件看看。':'加入第一樣想買的東西，就會依店家排好。';$('emB').textContent=items.length?'顯示全部':'新增商品'}
+ const st=[...new Map(items.map(i=>[key(i.store),i.store])).values()];$('stores').replaceChildren(...st.map(x=>{const o=el('option');o.value=x;return o}));
+ if(k)for(const n of document.querySelectorAll('[data-k]'))if(n.dataset.k===k){n.focus({preventScroll:true});break}
+}
+document.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{star=+b.dataset.star;draw()});
+$('hideDone').onclick=()=>{hide=!hide;draw()};$('by').onchange=draw;$('q').oninput=draw;
+
+function zoom(i){$('bImg').hidden=!i.photo;if(i.photo)$('bImg').src='/_blob/'+i.photo;$('bName').textContent=i.name+(i.qty>1?' × '+i.qty:'');$('bNote').textContent=i.note;$('big').showModal()}
+$('bX').onclick=()=>$('big').close();$('big').onclick=e=>{if(e.target===$('big'))$('big').close()};
+
+const pend=new Set();
+async function mark(i,status){
+ if(pend.has(i.id))return;pend.add(i.id);const was=i.status;
+ const set=x=>{items=items.map(o=>o.id===i.id?{...o,status:x}:o);draw()};set(status);
+ try{await db.doc('items/'+i.id).update({status})}catch(e){set(was);fail(e)}finally{pend.delete(i.id)}}
+async function del(i){
+ const {id,...d}=i;
+ try{await db.doc('items/'+id).delete();if(editing===id)reset();toast('已刪除「'+i.name.slice(0,16)+'」',{back:()=>db.doc('items/'+id).set(d).catch(fail),end:()=>{if(i.photo)assets?.delete(i.photo).catch(()=>{})}})}catch(e){fail(e)}}
+
+function preview(src){$('prev').hidden=!src;$('dropT').hidden=!!src;if(src)$('prev').src=src;else $('prev').removeAttribute('src')}
+$('photo').onchange=()=>{const f=$('photo').files[0];if(!f)return;file=f;preview(URL.createObjectURL(f))};
+$('prev').onerror=()=>{if(file){file=null;$('photo').value='';preview(oldPhoto?'/_blob/'+oldPhoto:'');err('這張照片讀不出來，請換 JPG 或 PNG，或改用截圖。')}};
+function err(m){$('err').textContent=m||'';$('err').hidden=!m}
+function reset(){editing=null;file=null;oldPhoto='';$('photo').value='';preview('');for(const i of ['store','name','note'])$(i).value='';$('qty').value=1;for(const n of [1,2,3])$('s'+n).checked=false;try{$('who').value=localStorage.getItem('who')||''}catch{}err();label()}
+$('cancel').onclick=()=>{reset();show('shop')};
+function edit(i){reset();editing=i.id;oldPhoto=i.photo;for(const k of ['store','name','note','who','qty'])$(k).value=i[k];$('s'+i.star).checked=true;if(i.photo)preview('/_blob/'+i.photo);label();show('add');scrollTo(0,0)}
+async function shrink(f){
+ const u=URL.createObjectURL(f);
+ try{const g=new Image();g.src=u;await g.decode();const r=Math.min(1,1400/Math.max(g.naturalWidth,g.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(g.naturalWidth*r));c.height=Math.max(1,Math.round(g.naturalHeight*r));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(g,0,0,c.width,c.height);const b=await new Promise(o=>c.toBlob(o,'image/jpeg',.82));if(!b)throw Error('decode');return b}finally{URL.revokeObjectURL(u)}}
+const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+
+$('form').onsubmit=async e=>{
+ e.preventDefault();if(busy||mode==='wait')return;err();
+ const sv=document.querySelector('[name=star]:checked'),d={store:s($('store').value,80),name:s($('name').value,120),who:s($('who').value,40),note:s($('note').value,400),star:+sv?.value||0,qty:Math.min(99,Math.max(1,Math.floor(+$('qty').value)||1))};
+ for(const [k,m,f] of [['store','請填店家','store'],['name','請填商品名稱','name'],['star','請選有多想要','s3'],['who','請填名字','who']])if(!d[k]){err(m);$(f).focus();return}
+ if(!editing)try{localStorage.setItem('who',d.who)}catch{}
+ if(mode==='copy'){
+  const t=[HEAD,'店家：'+d.store,'商品：'+d.name,'星星：'+d.star,'數量：'+d.qty,'名字：'+d.who,...(d.note?['備註：'+d.note.replace(/\s*\n\s*/g,' ')]:[])].join('\n');
+  try{await navigator.clipboard.writeText(t);reset();toast('已複製，貼到訊息連同照片傳出去')}catch{$('note').value=t;err('無法自動複製，請全選備註欄的文字自行複製。')}return}
+ busy=true;label();let up='';const ed=editing,old=oldPhoto;
+ try{
+  if(file&&assets){let b;try{b=await shrink(file)}catch{err('這張照片讀不出來，請換 JPG 或 PNG，或改用截圖。');return}
+   try{up=(await assets.upload(b,{type:'image/jpeg'})).id}catch(x){err(x?.code==='quota_or_state'?'照片空間滿了，請先刪掉一些商品。':'照片沒有上傳成功，請再試一次。');return}}
+  if(ed)await db.doc('items/'+ed).update({...d,...(up?{photo:up}:{})});
+  else await db.doc('items/'+uid()).set({...d,photo:up,status:'todo',at:Date.now()});
+  if(up&&old)assets.delete(old).catch(()=>{});
+  reset();toast(ed?'已修改':'已加入「'+d.name.slice(0,16)+'」');if(ed)show('shop');else scrollTo(0,0)
+ }catch(x){if(up)assets.delete(up).catch(()=>{});fail(x)}finally{busy=false;label()}};
+
+$('doImp').onclick=async()=>{
+ const F={'店家':'store','商品':'name','星星':'star','數量':'qty','名字':'who','備註':'note'},out=[];
+ for(const b of $('paste').value.split(HEAD).slice(1)){const d={};for(const l of b.split('\n')){const m=l.match(/^\s*(店家|商品|星星|數量|名字|備註)[：:]\s*(.*)$/);if(m&&!(F[m[1]] in d))d[F[m[1]]]=m[2].trim()}if(d.store&&d.name){const {id,...c}=clean('',{...d,star:+d.star});out.push({...c,at:Date.now()+out.length})}}
+ if(!out.length){toast('找不到可以匯入的內容');return}
+ $('doImp').disabled=true;let n=0;
+ try{for(const d of out){await db.doc('items/'+uid()).set(d);n++}$('paste').value='';toast(`已匯入 ${n} 樣，可按「修改」補照片`);show('shop')}
+ catch(e){if(n)$('paste').value=$('paste').value.split(HEAD).slice(n+1).map(x=>HEAD+x).join('');fail(e)}finally{$('doImp').disabled=false}};
+
+async function boot(){
+ const T=setTimeout(()=>{if(!loaded){failed=true;if(mode==='wait')setMode('copy');draw()}},10000);
+ const c=window.claude;if(!c?.use){clearTimeout(T);failed=true;setMode('copy');return}
+ c.use('assets').then(a=>{assets=a;if(mode!=='wait')setMode(mode)}).catch(()=>{});
+ db=await c.use('db').catch(()=>null);
+ if(!db){clearTimeout(T);failed=true;setMode('copy');return}
+ db.collection('items').onSnapshot(x=>{clearTimeout(T);loaded=true;failed=false;items=x.docs.map(d=>clean(d.id,d.data()||{}));const ids=new Set(items.map(i=>i.id));for(const k of nodes.keys())ids.has(k)||nodes.delete(k);draw()},()=>{clearTimeout(T);if(!loaded){failed=true;setMode('copy')}else toast('連線中斷，請重新開啟頁面')});
+ const u=await c.use('user').catch(()=>null);let w=null;try{w=await u?.can('data.write')}catch{}
+ setMode(w===false?'copy':'edit')}
+
+const IDS=['store','name','who','qty','note','paste','q','by'],start=d=>{
+ if(d?.v){for(const i of IDS)if(d.v[i]!=null)$(i).value=d.v[i];if(d.r)$('s'+d.r).checked=true;editing=d.e||null;oldPhoto=d.o||'';if(oldPhoto)preview('/_blob/'+oldPhoto);star=d.s||0;hide=!!d.h}
+ show(location.hash==='#add'?'add':'shop',false);label();draw();boot()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({v:Object.fromEntries(IDS.map(i=>[i,$(i).value])),r:+document.querySelector('[name=star]:checked')?.value||0,e:editing,o:oldPhoto,s:star,h:hide}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body>
+</html>
