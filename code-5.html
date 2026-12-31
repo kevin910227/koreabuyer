@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>韓國幫買清單</title>
+  <style>
+    :root {
+      --oy: #2e9e4f;
+      --oy-soft: #eaf6ee;
+      --ph: #1e6fb8;
+      --ph-soft: #e8f2fc;
+      --other: #6b46c1;
+      --other-soft: #f3effb;
+      --person: #b45309;
+      --person-soft: #fef3c7;
+      --star: #f59e0b;
+      --bg: #f4f6f5;
+      --card: #ffffff;
+      --text: #1c2420;
+      --muted: #66736c;
+      --border: #e2e8e4;
+      --danger: #d64545;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 110px;
+    }
+    .header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px 12px;
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .title-wrap { display: flex; flex-direction: column; gap: 2px; }
+    .header h1 { margin: 0; font-size: 19px; font-weight: 800; }
+    .sync-status { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #9ca3af; display: inline-block; }
+    .sync-dot.ok { background: var(--oy); }
+    .sync-dot.syncing { background: var(--star); }
+    .sync-dot.err { background: var(--danger); }
+    .header-actions { display: flex; gap: 6px; }
+    .icon-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .progress-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 10px; }
+    .progress-track { height: 6px; background: #e5eae7; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+    .progress-fill { height: 100%; background: var(--oy); width: 0%; transition: width 0.25s ease; }
+
+    /* 3 Dropdown Filters */
+    .filter-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      padding: 12px 16px 4px; max-width: 720px; margin: 0 auto;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 4px; }
+    .filter-group label { font-size: 11px; font-weight: 700; color: var(--muted); padding-left: 2px; }
+    .filter-select {
+      width: 100%; background: #fff; border: 1px solid var(--border);
+      border-radius: 11px; padding: 8px 6px; font-size: 13px; font-weight: 600; color: var(--text);
+    }
+
+    .list { padding: 10px 16px; display: flex; flex-direction: column; gap: 14px; max-width: 720px; margin: 0 auto; }
+    .empty { text-align: center; color: var(--muted); padding: 40px 16px; font-size: 14px; }
+    .err-box { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 12px; font-size: 13px; word-break: break-all; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .card.checked { opacity: 0.6; background: #fafbfa; }
+
+    .hero-img-wrap {
+      position: relative; width: 100%; background: #f8faf9;
+      border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    }
+    .hero-img { width: 100%; max-height: 280px; min-height: 180px; object-fit: contain; display: block; cursor: zoom-in; }
+    .hero-upload-overlay {
+      position: absolute; right: 10px; bottom: 10px;
+      background: rgba(28,36,32,0.75); color: #fff;
+      font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 999px; cursor: pointer;
+    }
+    .hero-upload-empty {
+      width: 100%; height: 105px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 5px;
+      color: var(--muted); background: #f4f6f5; border-bottom: 1px dashed #cbd4cf;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .hero-img-wrap input[type="file"] { display: none; }
+
+    .card-content { padding: 13px 14px; display: flex; gap: 12px; align-items: flex-start; }
+    .check-btn {
+      flex: 0 0 34px; height: 34px; border-radius: 10px;
+      border: 2px solid #cbd4cf; background: #fff;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; margin-top: 2px;
+    }
+    .card.checked .check-btn { background: var(--oy); border-color: var(--oy); color: #fff; }
+    .check-btn svg { width: 20px; height: 20px; opacity: 0; }
+    .card.checked .check-btn svg { opacity: 1; }
+
+    .card-body { flex: 1; min-width: 0; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .badge.person { background: var(--person-soft); color: var(--person); }
+    .badge.oy { background: var(--oy-soft); color: var(--oy); }
+    .badge.ph { background: var(--ph-soft); color: var(--ph); }
+    .badge.other { background: var(--other-soft); color: var(--other); }
+
+    .stars {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: #fff8e7; border: 1px solid #f7dfa3; padding: 2px 7px; border-radius: 999px;
+    }
+    .star-btn { background: none; border: none; padding: 1px 2px; font-size: 15px; line-height: 1; cursor: pointer; color: #d6d9d7; }
+    .star-btn.on { color: var(--star); }
+    .star-label { font-size: 10px; font-weight: 700; color: #9a6700; margin-left: 3px; }
+
+    .item-name { font-size: 16px; font-weight: 800; line-height: 1.35; margin: 0 0 3px; }
+    .card.checked .item-name { text-decoration: line-through; color: var(--muted); }
+    .item-meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .item-note { font-size: 13px; color: #3f4b44; background: #f4f6f5; padding: 7px 10px; border-radius: 9px; line-height: 1.45; margin: 6px 0 9px; white-space: pre-wrap; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .price-wrap { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); }
+    .price-input { width: 100px; border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 13.5px; }
+    .card-actions { display: flex; align-items: center; gap: 6px; }
+    .edit-btn {
+      background: #f0f3f1; border: none; color: var(--text);
+      font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+    }
+    .del-btn { background: none; border: none; color: #b0bab4; font-size: 12px; cursor: pointer; padding: 4px 6px; }
+
+    .bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; z-index: 20;
+    }
+    .total-box .label { font-size: 11px; color: var(--muted); }
+    .total-box .amount { font-size: 18px; font-weight: 800; }
+    .fab-add {
+      background: var(--oy); color: #fff; border: none;
+      border-radius: 14px; padding: 12px 18px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: flex-end; justify-content: center; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.center { align-items: center; background: rgba(0,0,0,0.9); padding: 16px; }
+    .lightbox-img { max-width: 100%; max-height: 88vh; border-radius: 12px; }
+    .modal {
+      background: #fff; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+      border-radius: 20px 20px 0 0; padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
+    }
+    .modal h2 { margin: 0 0 14px; font-size: 17px; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select, .field textarea { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 14px; font-family: inherit; }
+    .custom-wrap { display: none; margin-top: 7px; }
+    .custom-wrap.show { display: block; }
+
+    .photo-picker {
+      display: flex; align-items: center; gap: 10px;
+      border: 1px dashed #cbd4cf; background: #f8faf9;
+      padding: 10px; border-radius: 12px;
+    }
+    .photo-preview {
+      width: 64px; height: 64px; border-radius: 9px; object-fit: cover;
+      border: 1px solid var(--border); display: none; background: #fff;
+    }
+    .photo-preview.show { display: block; }
+    .photo-btn {
+      display: inline-block; background: var(--oy-soft); color: var(--oy);
+      font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 9px; cursor: pointer;
+    }
+    .photo-btn input[type="file"] { display: none; }
+
+    .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+    .btn-primary { flex: 1; background: var(--oy); color: #fff; border: none; border-radius: 12px; padding: 11px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn-secondary { flex: 1; background: #f0f3f1; color: var(--text); border: none; border-radius: 12px; padding: 11px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .menu-item-btn { width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: #fff; font-size: 14px; font-weight: 600; margin-bottom: 8px; cursor: pointer; }
+    .menu-item-btn.danger { color: var(--danger); }
+    .toast {
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+      background: rgba(28,36,32,0.92); color: #fff; padding: 8px 14px;
+      border-radius: 999px; font-size: 12.5px; z-index: 60; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-top">
+      <div class="title-wrap">
+        <h1>韓國幫買清單</h1>
+        <div class="sync-status">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncText">載入中…</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn">↻ 同步</button>
+        <button class="icon-btn" id="menuBtn">管理</button>
+      </div>
+    </div>
+    <div class="progress-row">
+      <span id="progressText">已完成 0 / 0</span>
+      <span id="mustText">★★★ 必買 0 / 0</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </header>
+
+  <section class="filter-bar">
+    <div class="filter-group">
+      <label for="personFilter">人物篩選</label>
+      <select id="personFilter" class="filter-select">
+        <option value="all">全部人物</option>
+        <option value="寶貝">寶貝</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="storeFilter">店家篩選</label>
+      <select id="storeFilter" class="filter-select">
+        <option value="all">全部店家</option>
+        <option value="Olive Young">Olive Young</option>
+        <option value="藥局">藥局</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="starFilter">星級 / 狀態</label>
+      <select id="starFilter" class="filter-select">
+        <option value="all">全部星級</option>
+        <option value="3">★★★ 必買</option>
+        <option value="2">★★ 看到再買</option>
+        <option value="1">★ 可買可不買</option>
+        <option value="unchecked">未買</option>
+        <option value="checked">已買</option>
+      </select>
+    </div>
+  </section>
+
+  <main class="list" id="list"></main>
+
+  <div class="bottom-bar">
+    <div class="total-box">
+      <div class="label">已買項目總金額</div>
+      <div class="amount" id="totalAmount">₩ 0</div>
+    </div>
+    <button class="fab-add" id="openAddBtn">＋ 新增商品</button>
+  </div>
+
+  <div class="modal-backdrop center" id="lightbox">
+    <img id="lightboxImg" class="lightbox-img" src="" alt="商品大圖" />
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-backdrop" id="itemModal">
+    <div class="modal">
+      <h2 id="modalTitle">新增幫買商品</h2>
+
+      <div class="field">
+        <label>誰要買的（人物）</label>
+        <select id="formPerson"></select>
+        <div class="custom-wrap" id="customPersonWrap">
+          <input id="customPersonInput" type="text" placeholder="請輸入名字（例如：小明、媽媽）" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>店家</label>
+        <select id="formStore"></select>
+        <div class="custom-wrap" id="customStoreWrap">
+          <input id="customStoreInput" type="text" placeholder="請輸入新店家（例如：DAISO、EMART）" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>商品名稱</label>
+        <input id="formName" type="text" placeholder="例如：Torriden 玻尿酸精華" />
+      </div>
+
+      <div class="field">
+        <label>數量</label>
+        <input id="formQty" type="text" value="1" />
+      </div>
+
+      <div class="field">
+        <label>重要度星級</label>
+        <select id="formStars">
+          <option value="3">★★★ 必買</option>
+          <option value="2">★★ 看到再買</option>
+          <option value="1">★ 可買可不買</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>備註</label>
+        <textarea id="formNote" rows="2" placeholder="色號、替代方案、分店資訊…"></textarea>
+      </div>
+
+      <div class="field">
+        <label>商品圖片（選填）</label>
+        <div class="photo-picker">
+          <img id="formPhotoPreview" class="photo-preview" src="" alt="預覽" />
+          <label class="photo-btn">📷 選擇 / 拍攝照片
+            <input id="formPhotoInput" type="file" accept="image/*" />
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-secondary" id="cancelModalBtn">取消</button>
+        <button class="btn-primary" id="saveModalBtn">儲存並同步</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="menuModal">
+    <div class="modal">
+      <h2>清單管理</h2>
+      <button class="menu-item-btn" id="syncNowBtn">↻ 立即從 Google 試算表重新讀取</button>
+      <button class="menu-item-btn" id="resetCheckBtn">重置所有勾選狀態</button>
+      <button class="menu-item-btn danger" id="restoreDefaultBtn">恢復預設清單</button>
+      <button class="btn-secondary" style="width:100%; margin-top:6px;" id="closeMenuBtn">關閉</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    window.onerror = function (msg, url, line) {
+      var listEl = document.getElementById("list");
+      if (listEl) listEl.innerHTML = '<div class="err-box">網頁發生錯誤：' + msg + ' (第 ' + line + ' 行)</div>';
+    };
+
+    try {
+      const API_URL = "https://script.google.com/macros/s/AKfycbx3m9nHKOpBwC4BH6HCna8CFWGaLGGYXyP2KQ1XvSw0tLBWgWuOuqry3o0YOhhjV3Ft/exec";
+      const STORAGE_KEY = "korea_shopping_list_v7";
+      const STAR_LABELS = { 3: "必買", 2: "看到再買", 1: "可買可不買" };
+
+      const DEFAULT_ITEMS = [
+        { id: "1", person: "寶貝", store: "Olive Young", name: "BOH積雪保濕噴霧乳液", qty: "1盒(2瓶)", stars: 3, checked: false, note: "買兩瓶~ 買不到就買Anua PDRN 玻尿酸保濕噴霧", image: "", price: "" },
+        { id: "2", person: "寶貝", store: "Olive Young", name: "Ongredients 皮膚屏障鎮靜乳液", qty: "1瓶", stars: 3, checked: false, note: "買黃色的 黃色賣完就買藍色款的", image: "", price: "" },
+        { id: "3", person: "寶貝", store: "Olive Young", name: "Mediheal-ROSE PDRN", qty: "1盒", stars: 3, checked: false, note: "買粉色的", image: "", price: "" },
+        { id: "4", person: "寶貝", store: "Olive Young", name: "Dasique-腮紅 #10", qty: "1盒", stars: 3, checked: false, note: "色號10號", image: "", price: "" },
+        { id: "5", person: "寶貝", store: "Olive Young", name: "Dasique-九宮格眼影盤 #10", qty: "1盒", stars: 3, checked: false, note: "色號10號", image: "", price: "" },
+        { id: "6", person: "寶貝", store: "Olive Young", name: "fixx 定妝噴霧", qty: "1瓶", stars: 3, checked: false, note: "", image: "", price: "" },
+        { id: "7", person: "寶貝", store: "藥局", name: "Dr.Reju-All修護保濕潤唇精華", qty: "1條", stars: 3, checked: false, note: "明洞：Ready Young 藥局、Hubase High 藥局；弘大：弘益藥局、Ready Young 藥局", image: "", price: "" },
+        { id: "8", person: "寶貝", store: "Olive Young", name: "heveblue 鮭魚積雪草潔面泡泡", qty: "1瓶", stars: 1, checked: false, note: "", image: "", price: "" },
+        { id: "9", person: "寶貝", store: "Olive Young", name: "Anua PDRN 玻尿酸保濕噴霧", qty: "1盒(2瓶)", stars: 1, checked: false, note: "買不到BOH積雪保濕噴霧乳液再買這個", image: "", price: "" },
+        { id: "10", person: "寶貝", store: "Olive Young", name: "The tool lab 粉撲", qty: "1盒(2瓶)", stars: 1, checked: false, note: "有的話買深咖色", image: "", price: "" }
+      ];
+
+      function loadLocal() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      }
+
+      function saveLocal() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) {}
+      }
+
+      let items = loadLocal();
+      let personFilter = "all";
+      let storeFilter = "all";
+      let starFilter = "all";
+      let editingId = null;
+      let pendingPhoto = null; // { dataUrl, base64, mimeType }
+
+      function setSyncState(state, text) {
+        document.getElementById("syncDot").className = "sync-dot " + (state || "");
+        document.getElementById("syncText").textContent = text;
+      }
+
+      function toast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function getStoreBadgeClass(store) {
+        if (store === "Olive Young") return "oy";
+        if (String(store).indexOf("藥局") !== -1) return "ph";
+        return "other";
+      }
+
+      function compressImage(file, maxSize, quality) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = reject;
+            img.onload = () => {
+              let w = img.width, h = img.height;
+              if (w > maxSize || h > maxSize) {
+                if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
+                else { w = Math.round(w * maxSize / h); h = maxSize; }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w; canvas.height = h;
+              canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL("image/jpeg", quality);
+              resolve({ dataUrl, base64: dataUrl.split(",")[1], mimeType: "image/jpeg" });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function refreshDropdowns() {
+        const pSet = { "寶貝": true };
+        const sSet = { "Olive Young": true, "藥局": true };
+        items.forEach(i => {
+          if (i.person) pSet[i.person] = true;
+          if (i.store) sSet[i.store] = true;
+        });
+        const persons = Object.keys(pSet);
+        const stores = Object.keys(sSet);
+
+        const pf = document.getElementById("personFilter");
+        const prevP = personFilter;
+        pf.innerHTML = '<option value="all">全部人物</option>' +
+          persons.map(p => '<option value="' + escapeHtml(p) + '">' + escapeHtml(p) + '</option>').join("");
+        pf.value = pSet[prevP] || prevP === "all" ? prevP : "all";
+        personFilter = pf.value;
+
+        const sf = document.getElementById("storeFilter");
+        const prevS = storeFilter;
+        sf.innerHTML = '<option value="all">全部店家</option>' +
+          stores.map(s => '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>').join("");
+        sf.value = sSet[prevS] || prevS === "all" ? prevS : "all";
+        storeFilter = sf.value;
+
+        const fp = document.getElementById("formPerson");
+        fp.innerHTML = persons.map(p => '<option value="' + escapeHtml(p) + '">' + escapeHtml(p) + '</option>').join("") +
+          '<option value="__new__">＋ 新增其他人物…</option>';
+
+        const fs = document.getElementById("formStore");
+        fs.innerHTML = stores.map(s => '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>').join("") +
+          '<option value="__new__">＋ 新增其他店家…</option>';
+      }
+
+      function render() {
+        refreshDropdowns();
+        const listEl = document.getElementById("list");
+        const total = items.length;
+        const done = items.filter(i => i.checked).length;
+        const mustItems = items.filter(i => i.stars === 3);
+        const mustDone = mustItems.filter(i => i.checked).length;
+
+        document.getElementById("progressText").textContent = "已完成 " + done + " / " + total;
+        document.getElementById("mustText").textContent = "★★★ 必買 " + mustDone + " / " + mustItems.length;
+        document.getElementById("progressFill").style.width = total ? ((done / total) * 100) + "%" : "0%";
+
+        const sum = items.filter(i => i.checked).reduce((acc, i) => acc + (Number(String(i.price || "").replace(/[^\d.]/g, "")) || 0), 0);
+        document.getElementById("totalAmount").textContent = "₩ " + sum.toLocaleString("en-US");
+
+        const filtered = items.filter(item => {
+          const matchPerson = personFilter === "all" ? true : (item.person || "寶貝") === personFilter;
+          const matchStore = storeFilter === "all" ? true : item.store === storeFilter;
+          const matchStar =
+            starFilter === "all" ? true :
+            starFilter === "checked" ? item.checked :
+            starFilter === "unchecked" ? !item.checked :
+            item.stars === Number(starFilter);
+          return matchPerson && matchStore && matchStar;
+        });
+
+        filtered.sort((a, b) => (a.checked !== b.checked ? (a.checked ? 1 : -1) : b.stars - a.stars));
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="empty">目前篩選條件沒有符合的商品</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(item => {
+          const badgeCls = getStoreBadgeClass(item.store);
+          const starBtns = [1, 2, 3].map(n =>
+            '<button class="star-btn ' + (item.stars >= n ? "on" : "") + '" data-id="' + item.id + '" data-star="' + n + '">★</button>'
+          ).join("");
+
+          const heroHtml = item.image
+            ? '<div class="hero-img-wrap">' +
+                '<img class="hero-img" src="' + escapeHtml(item.image) + '" data-zoom="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '" />' +
+                '<label class="hero-upload-overlay">📷 更換圖片<input type="file" accept="image/*" data-upload="' + item.id + '" /></label>' +
+              '</div>'
+            : '<div class="hero-img-wrap">' +
+                '<label class="hero-upload-empty"><span style="font-size:22px;">📷</span><span>＋ 點此上傳商品圖片</span><input type="file" accept="image/*" data-upload="' + item.id + '" /></label>' +
+              '</div>';
+
+          return '<article class="card ' + (item.checked ? "checked" : "") + '">' +
+            heroHtml +
+            '<div class="card-content">' +
+              '<button class="check-btn" data-toggle="' + item.id + '">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+              '</button>' +
+              '<div class="card-body">' +
+                '<div class="card-top">' +
+                  '<div class="badges">' +
+                    '<span class="badge person">👤 ' + escapeHtml(item.person || "寶貝") + '</span>' +
+                    '<span class="badge ' + badgeCls + '">' + escapeHtml(item.store) + '</span>' +
+                  '</div>' +
+                  '<div class="stars">' + starBtns + '<span class="star-label">' + (STAR_LABELS[item.stars] || "") + '</span></div>' +
+                '</div>' +
+                '<h3 class="item-name">' + escapeHtml(item.name) + '</h3>' +
+                '<div class="item-meta">數量：' + escapeHtml(item.qty) + '</div>' +
+                (item.note ? '<div class="item-note">' + escapeHtml(item.note) + '</div>' : '') +
+                '<div class="card-footer">' +
+                  '<div class="price-wrap"><span>₩</span><input class="price-input" type="number" inputmode="numeric" placeholder="輸入韓元" data-price="' + item.id + '" value="' + escapeHtml(item.price || "") + '" /></div>' +
+                  '<div class="card-actions">' +
+                    '<button class="edit-btn" data-edit="' + item.id + '">✏️ 編輯</button>' +
+                    (item.isCustom ? '<button class="del-btn" data-del="' + item.id + '">刪除</button>' : '') +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</article>';
+        }).join("");
+      }
+
+      async function loadFromSheet(showToast) {
+        setSyncState("syncing", "正在同步試算表…");
+        try {
+          const res = await fetch(API_URL, { cache: "no-store" });
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            const pMap = {}, iMap = {};
+            items.forEach(it => { if (it.price) pMap[String(it.id)] = it.price; if (it.image) iMap[String(it.id)] = it.image; });
+            items = data.filter(r => r.name && String(r.name).trim() !== "").map((r, idx) => {
+              const id = String(r.id != null ? r.id : idx + 1);
+              return {
+                id,
+                person: String(r.person || "寶貝").trim(),
+                store: String(r.store || "Olive Young").trim(),
+                name: String(r.name),
+                qty: String(r.qty || "1"),
+                stars: Math.min(3, Math.max(1, Number(r.stars) || 3)),
+                checked: r.checked === true || String(r.checked).toUpperCase() === "TRUE",
+                note: String(r.note || ""),
+                image: r.image ? String(r.image) : (iMap[id] || ""),
+                price: r.price != null && r.price !== "" ? String(r.price) : (pMap[id] || "")
+              };
+            });
+            saveLocal();
+            render();
+            setSyncState("ok", "已與 Google 試算表同步");
+            if (showToast) toast("已取得最新清單");
+          } else {
+            setSyncState("ok", "已連線（試算表無資料）");
+          }
+        } catch (err) {
+          setSyncState("err", "同步失敗，使用本機資料");
+          if (showToast) toast("讀取試算表失敗");
+        }
+      }
+
+      async function postToSheet(bodyObj, okMsg) {
+        setSyncState("syncing", "同步中…");
+        try {
+          await fetch(API_URL, {
+            method: "POST", mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(bodyObj)
+          });
+          setSyncState("ok", okMsg || "已同步至試算表");
+        } catch (e) {
+          setSyncState("err", "寫入失敗（已存本機）");
+        }
+      }
+
+      function openItemModal(item) {
+        refreshDropdowns();
+        pendingPhoto = null;
+        const preview = document.getElementById("formPhotoPreview");
+        document.getElementById("formPhotoInput").value = "";
+        document.getElementById("customPersonWrap").classList.remove("show");
+        document.getElementById("customStoreWrap").classList.remove("show");
+        document.getElementById("customPersonInput").value = "";
+        document.getElementById("customStoreInput").value = "";
+
+        if (item) {
+          editingId = item.id;
+          document.getElementById("modalTitle").textContent = "編輯商品";
+          document.getElementById("formPerson").value = item.person || "寶貝";
+          document.getElementById("formStore").value = item.store || "Olive Young";
+          document.getElementById("formName").value = item.name || "";
+          document.getElementById("formQty").value = item.qty || "1";
+          document.getElementById("formStars").value = String(item.stars || 3);
+          document.getElementById("formNote").value = item.note || "";
+          if (item.image) {
+            preview.src = item.image;
+            preview.classList.add("show");
+          } else {
+            preview.src = "";
+            preview.classList.remove("show");
+          }
+        } else {
+          editingId = null;
+          document.getElementById("modalTitle").textContent = "新增幫買商品";
+          document.getElementById("formPerson").value = personFilter !== "all" ? personFilter : "寶貝";
+          document.getElementById("formStore").value = storeFilter !== "all" ? storeFilter : "Olive Young";
+          document.getElementById("formName").value = "";
+          document.getElementById("formQty").value = "1";
+          document.getElementById("formStars").value = "3";
+          document.getElementById("formNote").value = "";
+          preview.src = "";
+          preview.classList.remove("show");
+        }
+        document.getElementById("itemModal").classList.add("open");
+      }
+
+      // Events
+      document.getElementById("personFilter").addEventListener("change", e => { personFilter = e.target.value; render(); });
+      document.getElementById("storeFilter").addEventListener("change", e => { storeFilter = e.target.value; render(); });
+      document.getElementById("starFilter").addEventListener("change", e => { starFilter = e.target.value; render(); });
+      document.getElementById("refreshBtn").addEventListener("click", () => loadFromSheet(true));
+      document.getElementById("lightbox").addEventListener("click", () => document.getElementById("lightbox").classList.remove("open"));
+
+      document.getElementById("formPerson").addEventListener("change", e => {
+        document.getElementById("customPersonWrap").classList.toggle("show", e.target.value === "__new__");
+      });
+      document.getElementById("formStore").addEventListener("change", e => {
+        document.getElementById("customStoreWrap").classList.toggle("show", e.target.value === "__new__");
+      });
+
+      document.getElementById("formPhotoInput").addEventListener("change", async e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        toast("處理照片中…");
+        try {
+          pendingPhoto = await compressImage(file, 1080, 0.8);
+          const preview = document.getElementById("formPhotoPreview");
+          preview.src = pendingPhoto.dataUrl;
+          preview.classList.add("show");
+          toast("已選取照片");
+        } catch (err) {
+          toast("照片讀取失敗");
+        }
+      });
+
+      document.getElementById("openAddBtn").addEventListener("click", () => openItemModal(null));
+      document.getElementById("cancelModalBtn").addEventListener("click", () => document.getElementById("itemModal").classList.remove("open"));
+      document.getElementById("itemModal").addEventListener("click", e => {
+        if (e.target === document.getElementById("itemModal")) document.getElementById("itemModal").classList.remove("open");
+      });
+
+      document.getElementById("saveModalBtn").addEventListener("click", () => {
+        let person = document.getElementById("formPerson").value;
+        if (person === "__new__") {
+          person = document.getElementById("customPersonInput").value.trim();
+          if (!person) return toast("請輸入人物名稱");
+        }
+        let store = document.getElementById("formStore").value;
+        if (store === "__new__") {
+          store = document.getElementById("customStoreInput").value.trim();
+          if (!store) return toast("請輸入店家名稱");
+        }
+        const name = document.getElementById("formName").value.trim();
+        if (!name) return toast("請輸入商品名稱");
+        const qty = document.getElementById("formQty").value.trim() || "1";
+        const stars = Number(document.getElementById("formStars").value);
+        const note = document.getElementById("formNote").value.trim();
+
+        if (editingId) {
+          const item = items.find(i => String(i.id) === String(editingId));
+          if (item) {
+            item.person = person;
+            item.store = store;
+            item.name = name;
+            item.qty = qty;
+            item.stars = stars;
+            item.note = note;
+            if (pendingPhoto) item.image = pendingPhoto.dataUrl;
+            saveLocal();
+            render();
+            const payload = {
+              action: "edit",
+              item: { id: item.id, person, store, name, qty, stars, checked: item.checked, note }
+            };
+            if (pendingPhoto) {
+              payload.base64 = pendingPhoto.base64;
+              payload.mimeType = pendingPhoto.mimeType;
+              payload.filename = "item_" + item.id + "_" + Date.now() + ".jpg";
+            }
+            postToSheet(payload, "已更新並同步至試算表");
+            toast("已更新商品");
+          }
+        } else {
+          const newItem = {
+            id: String(Date.now()), person, store, name, qty, stars,
+            checked: false, note,
+            image: pendingPhoto ? pendingPhoto.dataUrl : "",
+            price: "", isCustom: true
+          };
+          items.push(newItem);
+          saveLocal();
+          render();
+          const payload = {
+            action: "add",
+            item: { id: newItem.id, person, store, name, qty, stars, checked: false, note, image: "" }
+          };
+          if (pendingPhoto) {
+            payload.base64 = pendingPhoto.base64;
+            payload.mimeType = pendingPhoto.mimeType;
+            payload.filename = "item_" + newItem.id + "_" + Date.now() + ".jpg";
+          }
+          postToSheet(payload, "已新增並同步至試算表");
+          toast("已新增至「" + person + " / " + store + "」");
+        }
+        document.getElementById("itemModal").classList.remove("open");
+      });
+
+      document.getElementById("list").addEventListener("click", e => {
+        const zoomImg = e.target.closest("[data-zoom]");
+        if (zoomImg) {
+          document.getElementById("lightboxImg").src = zoomImg.dataset.zoom;
+          document.getElementById("lightbox").classList.add("open");
+          return;
+        }
+        const editBtn = e.target.closest("[data-edit]");
+        if (editBtn) {
+          const item = items.find(i => String(i.id) === String(editBtn.dataset.edit));
+          if (item) openItemModal(item);
+          return;
+        }
+        const toggleBtn = e.target.closest("[data-toggle]");
+        if (toggleBtn) {
+          const item = items.find(i => String(i.id) === String(toggleBtn.dataset.toggle));
+          if (item) {
+            item.checked = !item.checked;
+            saveLocal(); render();
+            postToSheet({ action: "update", id: item.id, checked: item.checked, stars: item.stars });
+          }
+          return;
+        }
+        const starBtn = e.target.closest("[data-star]");
+        if (starBtn) {
+          const item = items.find(i => String(i.id) === String(starBtn.dataset.id));
+          if (item) {
+            item.stars = Number(starBtn.dataset.star);
+            saveLocal(); render();
+            postToSheet({ action: "update", id: item.id, checked: item.checked, stars: item.stars });
+          }
+          return;
+        }
+        const delBtn = e.target.closest("[data-del]");
+        if (delBtn) {
+          items = items.filter(i => String(i.id) !== String(delBtn.dataset.del));
+          saveLocal(); render(); toast("已從本機移除");
+        }
+      });
+
+      document.getElementById("list").addEventListener("change", async e => {
+        const fi = e.target.closest("[data-upload]");
+        if (!fi || !fi.files || !fi.files[0]) return;
+        const id = fi.dataset.upload;
+        const item = items.find(i => String(i.id) === String(id));
+        if (!item) return;
+        toast("正在壓縮並上傳圖片…");
+        try {
+          const photo = await compressImage(fi.files[0], 1080, 0.8);
+          item.image = photo.dataUrl;
+          saveLocal(); render();
+          postToSheet({
+            action: "uploadImage", id: String(id),
+            base64: photo.base64, mimeType: photo.mimeType,
+            filename: "item_" + id + "_" + Date.now() + ".jpg"
+          }, "圖片已上傳至雲端");
+          toast("圖片已上傳！");
+        } catch (err) { toast("圖片上傳失敗"); }
+        fi.value = "";
+      });
+
+      document.getElementById("list").addEventListener("input", e => {
+        const inp = e.target.closest("[data-price]");
+        if (!inp) return;
+        const item = items.find(i => String(i.id) === String(inp.dataset.price));
+        if (!item) return;
+        item.price = inp.value; saveLocal();
+        const sum = items.filter(i => i.checked).reduce((acc, i) => acc + (Number(String(i.price || "").replace(/[^\d.]/g, "")) || 0), 0);
+        document.getElementById("totalAmount").textContent = "₩ " + sum.toLocaleString("en-US");
+      });
+
+      const menuModal = document.getElementById("menuModal");
+      document.getElementById("menuBtn").addEventListener("click", () => menuModal.classList.add("open"));
+      document.getElementById("closeMenuBtn").addEventListener("click", () => menuModal.classList.remove("open"));
+      menuModal.addEventListener("click", e => { if (e.target === menuModal) menuModal.classList.remove("open"); });
+      document.getElementById("syncNowBtn").addEventListener("click", () => { menuModal.classList.remove("open"); loadFromSheet(true); });
+      document.getElementById("resetCheckBtn").addEventListener("click", () => {
+        items.forEach(i => {
+          if (i.checked) {
+            i.checked = false;
+            postToSheet({ action: "update", id: i.id, checked: false, stars: i.stars });
+          }
+        });
+        saveLocal(); render(); menuModal.classList.remove("open"); toast("已重置勾選狀態");
+      });
+      document.getElementById("restoreDefaultBtn").addEventListener("click", () => {
+        items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        saveLocal(); render(); menuModal.classList.remove("open"); toast("已恢復預設清單");
+      });
+
+      render();
+      loadFromSheet(false);
+    } catch (err) {
+      document.getElementById("list").innerHTML = '<div class="err-box">初始化失敗：' + err.message + '</div>';
+    }
+  </script>
+</body>
+</html>
