@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>韓國幫買清單</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            olive: {
+              50: '#f4f9e8',
+              100: '#e6f2cd',
+              500: '#2e9e4f',
+              600: '#24803f',
+            },
+            pharmacy: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#1e6fb8',
+            },
+            other: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              600: '#6b46c1',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #f4f6f5;
+      color: #1c2420;
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    .sync-dot.syncing {
+      animation: pulse-dot 1s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .checkbox-pop {
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .checkbox-pop:active {
+      transform: scale(0.88);
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0.75rem);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- 頂部固定導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-xl mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">韓國幫買清單</h1>
+          <div class="flex items-center gap-1.5 mt-0.5 text-[11px] font-medium text-slate-500">
+            <span id="syncDot" class="sync-dot inline-block w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="syncText" class="truncate">載入中…</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="refreshBtn" type="button" class="px-2.5 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-xl border border-slate-200 transition-colors">
+            ↻ 同步
+          </button>
+          <button id="menuBtn" type="button" class="px-2.5 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-xl border border-slate-200 transition-colors">
+            管理
+          </button>
+        </div>
+      </div>
+
+      <!-- 進度統計與進度條 -->
+      <div class="mt-2.5">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">
+          <span id="progressText">已完成 0 / 0</span>
+          <span id="mustText" class="text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">★★★ 必買 0 / 0</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+          <div id="progressFill" class="h-full bg-olive-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 雙下拉過濾器（並排網格） -->
+  <section class="max-w-xl w-full mx-auto px-4 pt-3 pb-1 grid grid-cols-2 gap-2.5">
+    <div class="flex flex-col gap-1">
+      <label for="starFilter" class="text-[11px] font-bold text-slate-500 pl-0.5">星級 / 狀態</label>
+      <select id="starFilter" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-olive-500">
+        <option value="all">全部星級</option>
+        <option value="3">★★★ 必買</option>
+        <option value="2">★★ 看到再買</option>
+        <option value="1">★ 可買可不買</option>
+        <option value="unchecked">未買</option>
+        <option value="checked">已買</option>
+      </select>
+    </div>
+    <div class="flex flex-col gap-1">
+      <label for="storeFilter" class="text-[11px] font-bold text-slate-500 pl-0.5">店家篩選</label>
+      <select id="storeFilter" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-olive-500">
+        <option value="all">全部店家</option>
+        <option value="Olive Young">Olive Young</option>
+        <option value="藥局">藥局</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- 商品卡片清單區 -->
+  <main id="list" class="max-w-xl w-full mx-auto px-4 pt-2.5 pb-6 space-y-3.5"></main>
+
+  <!-- 底部固定累計金額與新增按鈕 -->
+  <footer class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] pb-safe">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div>
+        <div class="text-[11px] font-medium text-slate-500">已買項目總金額</div>
+        <div id="totalAmount" class="text-xl font-extrabold text-slate-900 tracking-tight">₩ 0</div>
+      </div>
+      <button id="openAddBtn" type="button" class="px-5 py-3 text-sm font-bold text-white bg-olive-500 hover:bg-olive-600 active:scale-95 rounded-2xl shadow-md transition-all">
+        ＋ 新增商品
+      </button>
+    </div>
+  </footer>
+
+  <!-- 全螢幕燈箱（點擊圖片放大） -->
+  <div id="lightbox" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <img id="lightboxImg" src="" alt="商品大圖" class="max-w-full max-h-[88vh] rounded-2xl shadow-2xl object-contain" />
+  </div>
+
+  <!-- 新增商品彈出視窗（含新增店家） -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 pb-safe max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3.5">
+        <h2 class="text-base font-extrabold text-slate-900">新增幫買商品</h2>
+        <button id="cancelAddX" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold hover:bg-slate-200">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="addStore" class="block text-xs font-bold text-slate-600 mb-1">店家</label>
+          <select id="addStore" class="w-full px-3 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-olive-500">
+            <option value="Olive Young">Olive Young</option>
+            <option value="藥局">藥局</option>
+            <option value="__new__">＋ 新增其他店家…</option>
+          </select>
+          <div id="customStoreWrap" class="hidden mt-2">
+            <input id="customStoreInput" type="text" placeholder="請輸入新店家名稱（例如：DAISO、EMART、CHICOR）" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-olive-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-olive-500" />
+          </div>
+        </div>
+        <div>
+          <label for="addName" class="block text-xs font-bold text-slate-600 mb-1">商品名稱</label>
+          <input id="addName" type="text" placeholder="例如：Torriden 玻尿酸精華" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-olive-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="addQty" class="block text-xs font-bold text-slate-600 mb-1">數量</label>
+            <input id="addQty" type="text" value="1" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-olive-500" />
+          </div>
+          <div>
+            <label for="addStars" class="block text-xs font-bold text-slate-600 mb-1">重要度星級</label>
+            <select id="addStars" class="w-full px-3 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-olive-500">
+              <option value="3">★★★ 必買</option>
+              <option value="2">★★ 看到再買</option>
+              <option value="1">★ 可買可不買</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="addNote" class="block text-xs font-bold text-slate-600 mb-1">備註</label>
+          <textarea id="addNote" rows="2" placeholder="色號、替代方案、分店資訊…" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-olive-500 resize-none"></textarea>
+        </div>
+      </div>
+      <div class="flex gap-2.5 mt-4">
+        <button id="cancelAddBtn" type="button" class="flex-1 py-3 text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
+        <button id="saveAddBtn" type="button" class="flex-1 py-3 text-sm font-bold text-white bg-olive-500 hover:bg-olive-600 rounded-xl shadow-sm">加入並同步</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 管理選單視窗 -->
+  <div id="menuModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 pb-safe space-y-2.5">
+      <h2 class="text-base font-extrabold text-slate-900 mb-2">清單管理</h2>
+      <button id="syncNowBtn" type="button" class="w-full text-left px-4 py-3 text-sm font-bold text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl">
+        ↻ 立即從 Google 試算表重新讀取
+      </button>
+      <button id="resetCheckBtn" type="button" class="w-full text-left px-4 py-3 text-sm font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl">
+        重置所有勾選狀態
+      </button>
+      <button id="restoreDefaultBtn" type="button" class="w-full text-left px-4 py-3 text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl">
+        恢復預設清單
+      </button>
+      <button id="closeMenuBtn" type="button" class="w-full py-3 text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl mt-2">
+        關閉
+      </button>
+    </div>
+  </div>
+
+  <!-- 輕量提示 Toast -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900/90 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg">
+    已儲存
+  </div>
+
+  <script>
+    // 全域錯誤捕捉：避免白畫面，直接於頁面顯示錯誤資訊
+    window.onerror = function (msg, url, line) {
+      var listEl = document.getElementById("list");
+      if (listEl) {
+        listEl.innerHTML =
+          '<div class="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-sm break-all">' +
+          '<strong>網頁執行錯誤：</strong>' + msg + '（第 ' + line + ' 行）' +
+          '</div>';
+      }
+    };
+
+    try {
+      // ==========================================
+      // ★ 請將這裡換成你部署好的 Google Apps Script 網址（結尾是 /exec）
+      // ==========================================
+      const API_URL = "把你剛剛複製的 /exec 網址貼在這裡";
+
+      const STORAGE_KEY = "korea_shopping_list_v7";
+      const STAR_LABELS = { 3: "必買", 2: "看到再買", 1: "可買可不買" };
+
+      // 預設 10 筆商品資料（不使用易斷行特殊字元）
+      const DEFAULT_ITEMS = [
+        { id: "1", store: "Olive Young", name: "BOH積雪保濕噴霧乳液", qty: "1盒(2瓶)", stars: 3, checked: false, note: "買兩瓶~ 買不到就買Anua PDRN 玻尿酸保濕噴霧", image: "", price: "" },
+        { id: "2", store: "Olive Young", name: "Ongredients 皮膚屏障鎮靜乳液", qty: "1瓶", stars: 3, checked: false, note: "買黃色的 黃色賣完就買藍色款的", image: "", price: "" },
+        { id: "3", store: "Olive Young", name: "Mediheal-ROSE PDRN", qty: "1盒", stars: 3, checked: false, note: "買粉色的", image: "", price: "" },
+        { id: "4", store: "Olive Young", name: "Dasique-腮紅 #10", qty: "1盒", stars: 3, checked: false, note: "色號10號", image: "", price: "" },
+        { id: "5", store: "Olive Young", name: "Dasique-九宮格眼影盤 #10", qty: "1盒", stars: 3, checked: false, note: "色號10號", image: "", price: "" },
+        { id: "6", store: "Olive Young", name: "fixx 定妝噴霧", qty: "1瓶", stars: 3, checked: false, note: "", image: "", price: "" },
+        { id: "7", store: "藥局", name: "Dr.Reju-All修護保濕潤唇精華", qty: "1條", stars: 3, checked: false, note: "明洞：Ready Young 藥局、Hubase High 藥局 / 弘大：弘益藥局、Ready Young 藥局", image: "", price: "" },
+        { id: "8", store: "Olive Young", name: "heveblue 鮭魚積雪草潔面泡泡", qty: "1瓶", stars: 1, checked: false, note: "", image: "", price: "" },
+        { id: "9", store: "Olive Young", name: "Anua PDRN 玻尿酸保濕噴霧", qty: "1盒(2瓶)", stars: 1, checked: false, note: "買不到BOH積雪保濕噴霧乳液再買這個", image: "", price: "" },
+        { id: "10", store: "Olive Young", name: "The tool lab 粉撲", qty: "1盒(2瓶)", stars: 1, checked: false, note: "有的話買深咖色", image: "", price: "" }
+      ];
+
+      function loadLocal() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      }
+
+      function saveLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        } catch (e) {}
+      }
+
+      let items = loadLocal();
+      let starFilter = "all";
+      let storeFilter = "all";
+      let toastTimer = null;
+
+      function isApiConfigured() {
+        return typeof API_URL === "string" && API_URL.indexOf("https://script.google.com/") === 0;
+      }
+
+      function setSyncState(state, text) {
+        const dot = document.getElementById("syncDot");
+        const label = document.getElementById("syncText");
+        let cls = "sync-dot inline-block w-2 h-2 rounded-full ";
+        if (state === "ok") cls += "bg-olive-500";
+        else if (state === "syncing") cls += "bg-amber-400 syncing";
+        else if (state === "err") cls += "bg-rose-500";
+        else cls += "bg-slate-400";
+        dot.className = cls;
+        label.textContent = text;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.remove("opacity-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.add("opacity-0");
+        }, 2000);
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function getStoreBadgeClass(store) {
+        if (store === "Olive Young") return "bg-olive-100 text-olive-600 border-olive-100";
+        if (String(store).indexOf("藥局") !== -1) return "bg-pharmacy-100 text-pharmacy-600 border-pharmacy-100";
+        return "bg-other-100 text-other-600 border-other-100";
+      }
+
+      function refreshStoreDropdowns() {
+        const set = { "Olive Young": true, "藥局": true };
+        items.forEach(function (i) {
+          if (i.store) set[String(i.store).trim()] = true;
+        });
+        const stores = Object.keys(set);
+
+        const filterSelect = document.getElementById("storeFilter");
+        const prevFilter = storeFilter;
+        filterSelect.innerHTML =
+          '<option value="all">全部店家</option>' +
+          stores.map(function (s) {
+            return '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>';
+          }).join("");
+        filterSelect.value = set[prevFilter] || prevFilter === "all" ? prevFilter : "all";
+        storeFilter = filterSelect.value;
+
+        const addStoreSelect = document.getElementById("addStore");
+        const prevAdd = addStoreSelect.value;
+        addStoreSelect.innerHTML =
+          stores.map(function (s) {
+            return '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>';
+          }).join("") +
+          '<option value="__new__">＋ 新增其他店家…</option>';
+        if (prevAdd === "__new__" || set[prevAdd]) {
+          addStoreSelect.value = prevAdd;
+        }
+      }
+
+      function updateTotalAmount() {
+        const sum = items
+          .filter(function (i) { return i.checked; })
+          .reduce(function (acc, i) {
+            const num = Number(String(i.price || "").replace(/[^\d.]/g, ""));
+            return acc + (isNaN(num) ? 0 : num);
+          }, 0);
+        document.getElementById("totalAmount").textContent = "₩ " + sum.toLocaleString("en-US");
+      }
+
+      function render() {
+        refreshStoreDropdowns();
+        const listEl = document.getElementById("list");
+        const total = items.length;
+        const done = items.filter(function (i) { return i.checked; }).length;
+        const mustItems = items.filter(function (i) { return Number(i.stars) === 3; });
+        const mustDone = mustItems.filter(function (i) { return i.checked; }).length;
+
+        document.getElementById("progressText").textContent = "已完成 " + done + " / " + total;
+        document.getElementById("mustText").textContent = "★★★ 必買 " + mustDone + " / " + mustItems.length;
+        document.getElementById("progressFill").style.width = total ? Math.round((done / total) * 100) + "%" : "0%";
+        updateTotalAmount();
+
+        const filtered = items.filter(function (item) {
+          const matchStar =
+            starFilter === "all" ? true :
+            starFilter === "checked" ? item.checked :
+            starFilter === "unchecked" ? !item.checked :
+            Number(item.stars) === Number(starFilter);
+          const matchStore = storeFilter === "all" ? true : item.store === storeFilter;
+          return matchStar && matchStore;
+        });
+
+        filtered.sort(function (a, b) {
+          if (a.checked !== b.checked) return a.checked ? 1 : -1;
+          return Number(b.stars) - Number(a.stars);
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML =
+            '<div class="text-center py-12 text-sm font-medium text-slate-400">目前篩選條件沒有符合的商品</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(function (item) {
+          const badgeCls = getStoreBadgeClass(item.store);
+          const starVal = Number(item.stars) || 1;
+          const starBtns = [1, 2, 3].map(function (n) {
+            const on = starVal >= n ? "text-amber-400" : "text-slate-300";
+            return '<button type="button" data-star="' + n + '" data-id="' + escapeHtml(item.id) + '" class="px-0.5 text-base leading-none ' + on + '" aria-label="' + n + '星">★</button>';
+          }).join("");
+
+          const heroHtml = item.image
+            ? '<div class="relative w-full bg-slate-50 border-b border-slate-100 flex items-center justify-center">' +
+                '<img src="' + escapeHtml(item.image) + '" data-zoom="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '" class="w-full h-60 sm:h-72 object-contain cursor-zoom-in block" />' +
+                '<label class="absolute right-2.5 bottom-2.5 px-3 py-1.5 rounded-full bg-slate-900/75 text-white text-xs font-semibold cursor-pointer backdrop-blur-sm">' +
+                  '📷 更換圖片' +
+                  '<input type="file" accept="image/*" data-upload="' + escapeHtml(item.id) + '" class="hidden" />' +
+                '</label>' +
+              '</div>'
+            : '<div class="w-full bg-slate-50 border-b border-dashed border-slate-300">' +
+                '<label class="w-full h-28 flex flex-col items-center justify-center gap-1.5 text-slate-500 text-xs font-bold cursor-pointer hover:bg-slate-100 transition-colors">' +
+                  '<span class="text-2xl">📷</span>' +
+                  '<span>＋ 點此上傳商品圖片</span>' +
+                  '<input type="file" accept="image/*" data-upload="' + escapeHtml(item.id) + '" class="hidden" />' +
+                '</label>' +
+              '</div>';
+
+          return (
+            '<article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-opacity ' + (item.checked ? "opacity-60" : "") + '">' +
+              heroHtml +
+              '<div class="p-3.5 flex items-start gap-3">' +
+                '<button type="button" data-toggle="' + escapeHtml(item.id) + '" aria-label="勾選購買狀態" class="checkbox-pop mt-0.5 shrink-0 w-9 h-9 rounded-xl border-2 flex items-center justify-center ' +
+                  (item.checked ? "bg-olive-500 border-olive-500 text-white" : "bg-white border-slate-300 text-transparent") + '">' +
+                  '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"></path></svg>' +
+                '</button>' +
+                '<div class="flex-1 min-w-0">' +
+                  '<div class="flex items-center justify-between gap-2 flex-wrap mb-1.5">' +
+                    '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ' + badgeCls + '">' + escapeHtml(item.store) + '</span>' +
+                    '<div class="inline-flex items-center gap-0.5 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">' +
+                      starBtns +
+                      '<span class="text-[10px] font-bold text-amber-700 ml-1">' + (STAR_LABELS[starVal] || "") + '</span>' +
+                    '</div>' +
+                  '</div>' +
+                  '<h3 class="text-base font-extrabold text-slate-900 leading-snug break-words ' + (item.checked ? "line-through text-slate-500" : "") + '">' + escapeHtml(item.name) + '</h3>' +
+                  '<div class="text-xs font-medium text-slate-500 mt-0.5">數量：' + escapeHtml(item.qty) + '</div>' +
+                  (item.note ? '<div class="mt-2 text-xs text-slate-700 bg-slate-50 border border-slate-100 rounded-xl px-2.5 py-2 leading-relaxed">' + escapeHtml(item.note) + '</div>' : '') +
+                  '<div class="mt-2.5 flex items-center justify-between gap-2 flex-wrap">' +
+                    '<div class="relative w-32">' +
+                      '<span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">₩</span>' +
+                      '<input type="number" inputmode="numeric" data-price="' + escapeHtml(item.id) + '" value="' + escapeHtml(item.price || "") + '" placeholder="輸入韓元" class="w-full pl-6 pr-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-olive-500 focus:bg-white" />' +
+                    '</div>' +
+                    (item.isCustom ? '<button type="button" data-del="' + escapeHtml(item.id) + '" class="px-2 py-1 text-xs font-semibold text-slate-400 hover:text-rose-500">刪除</button>' : '') +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join("");
+      }
+
+      // ---------- Google Apps Script 雙向同步 ----------
+      async function loadFromSheet(notify) {
+        if (!isApiConfigured()) {
+          setSyncState("", "本機模式（尚未填入 API_URL）");
+          return;
+        }
+        setSyncState("syncing", "正在同步試算表…");
+        try {
+          const res = await fetch(API_URL, { cache: "no-store" });
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            const pMap = {};
+            const iMap = {};
+            items.forEach(function (it) {
+              if (it.price) pMap[String(it.id)] = it.price;
+              if (it.image) iMap[String(it.id)] = it.image;
+            });
+            items = data.filter(function (r) {
+              return r && r.name && String(r.name).trim() !== "";
+            }).map(function (r, idx) {
+              const id = String(r.id != null ? r.id : idx + 1);
+              return {
+                id: id,
+                store: String(r.store || "Olive Young").trim(),
+                name: String(r.name),
+                qty: String(r.qty || "1"),
+                stars: Math.min(3, Math.max(1, Number(r.stars) || 3)),
+                checked: r.checked === true || String(r.checked).toUpperCase() === "TRUE",
+                note: String(r.note || ""),
+                image: r.image ? String(r.image) : (iMap[id] || ""),
+                price: r.price != null && r.price !== "" ? String(r.price) : (pMap[id] || "")
+              };
+            });
+            saveLocal();
+            render();
+            setSyncState("ok", "已與 Google 試算表同步");
+            if (notify) showToast("已取得最新清單");
+          } else {
+            setSyncState("ok", "已連線（試算表目前無資料）");
+          }
+        } catch (err) {
+          setSyncState("err", "同步失敗，使用本機資料");
+          if (notify) showToast("讀取試算表失敗");
+        }
+      }
+
+      async function syncUpdateToSheet(id, checked, stars) {
+        if (!isApiConfigured()) return;
+        setSyncState("syncing", "同步中…");
+        try {
+          await fetch(API_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "update", id: id, checked: checked, stars: stars })
+          });
+          setSyncState("ok", "已同步至試算表");
+        } catch (e) {
+          setSyncState("err", "寫入失敗（已存本機）");
+        }
+      }
+
+      async function syncAddToSheet(newItem) {
+        if (!isApiConfigured()) return;
+        setSyncState("syncing", "新增至試算表中…");
+        try {
+          await fetch(API_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "add", item: newItem })
+          });
+          setSyncState("ok", "已新增並同步");
+        } catch (e) {
+          setSyncState("err", "新增寫入失敗（已存本機）");
+        }
+      }
+
+      // ---------- 圖片壓縮與上傳 ----------
+      function handleImageUpload(id, file) {
+        if (!file) return;
+        const item = items.find(function (i) { return String(i.id) === String(id); });
+        if (!item) return;
+        showToast("正在壓縮並處理圖片…");
+        const reader = new FileReader();
+        reader.onload = function () {
+          const img = new Image();
+          img.onload = async function () {
+            let w = img.width;
+            let h = img.height;
+            const max = 1080;
+            if (w > max || h > max) {
+              if (w > h) {
+                h = Math.round((h * max) / w);
+                w = max;
+              } else {
+                w = Math.round((w * max) / h);
+                h = max;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+            item.image = dataUrl;
+            saveLocal();
+            render();
+
+            if (!isApiConfigured()) {
+              showToast("圖片已預覽（填入 API_URL 後可同步）");
+              return;
+            }
+            setSyncState("syncing", "上傳圖片至雲端…");
+            try {
+              await fetch(API_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "uploadImage",
+                  id: String(id),
+                  base64: dataUrl.split(",")[1],
+                  mimeType: "image/jpeg",
+                  filename: "item_" + id + "_" + Date.now() + ".jpg"
+                })
+              });
+              setSyncState("ok", "圖片已上傳至雲端");
+              showToast("圖片已上傳！");
+            } catch (e) {
+              setSyncState("err", "圖片上傳失敗");
+              showToast("圖片上傳失敗");
+            }
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // ---------- 事件綁定 ----------
+      document.getElementById("starFilter").addEventListener("change", function (e) {
+        starFilter = e.target.value;
+        render();
+      });
+
+      document.getElementById("storeFilter").addEventListener("change", function (e) {
+        storeFilter = e.target.value;
+        render();
+      });
+
+      document.getElementById("refreshBtn").addEventListener("click", function () {
+        loadFromSheet(true);
+      });
+
+      document.getElementById("lightbox").addEventListener("click", function () {
+        document.getElementById("lightbox").classList.add("hidden");
+      });
+
+      document.getElementById("list").addEventListener("click", function (e) {
+        const zoomImg = e.target.closest("[data-zoom]");
+        if (zoomImg) {
+          document.getElementById("lightboxImg").src = zoomImg.getAttribute("data-zoom");
+          document.getElementById("lightbox").classList.remove("hidden");
+          return;
+        }
+        const toggleBtn = e.target.closest("[data-toggle]");
+        if (toggleBtn) {
+          const id = toggleBtn.getAttribute("data-toggle");
+          const item = items.find(function (i) { return String(i.id) === String(id); });
+          if (item) {
+            item.checked = !item.checked;
+            saveLocal();
+            render();
+            syncUpdateToSheet(item.id, item.checked, item.stars);
+          }
+          return;
+        }
+        const starBtn = e.target.closest("[data-star]");
+        if (starBtn) {
+          const id = starBtn.getAttribute("data-id");
+          const star = Number(starBtn.getAttribute("data-star"));
+          const item = items.find(function (i) { return String(i.id) === String(id); });
+          if (item) {
+            item.stars = star;
+            saveLocal();
+            render();
+            syncUpdateToSheet(item.id, item.checked, item.stars);
+          }
+          return;
+        }
+        const delBtn = e.target.closest("[data-del]");
+        if (delBtn) {
+          const id = delBtn.getAttribute("data-del");
+          items = items.filter(function (i) { return String(i.id) !== String(id); });
+          saveLocal();
+          render();
+          showToast("已刪除商品");
+        }
+      });
+
+      document.getElementById("list").addEventListener("change", function (e) {
+        const fi = e.target.closest("[data-upload]");
+        if (fi && fi.files && fi.files[0]) {
+          handleImageUpload(fi.getAttribute("data-upload"), fi.files[0]);
+          fi.value = "";
+        }
+      });
+
+      document.getElementById("list").addEventListener("input", function (e) {
+        const inp = e.target.closest("[data-price]");
+        if (!inp) return;
+        const id = inp.getAttribute("data-price");
+        const item = items.find(function (i) { return String(i.id) === String(id); });
+        if (!item) return;
+        item.price = inp.value;
+        saveLocal();
+        updateTotalAmount();
+      });
+
+      // 新增商品 Modal
+      const addModal = document.getElementById("addModal");
+      const addStoreSelect = document.getElementById("addStore");
+      const customStoreWrap = document.getElementById("customStoreWrap");
+      const customStoreInput = document.getElementById("customStoreInput");
+
+      function closeAddModal() {
+        addModal.classList.add("hidden");
+      }
+
+      addStoreSelect.addEventListener("change", function () {
+        if (addStoreSelect.value === "__new__") {
+          customStoreWrap.classList.remove("hidden");
+          customStoreInput.focus();
+        } else {
+          customStoreWrap.classList.add("hidden");
+        }
+      });
+
+      document.getElementById("openAddBtn").addEventListener("click", function () {
+        addModal.classList.remove("hidden");
+        if (addStoreSelect.value === "__new__") {
+          customStoreWrap.classList.remove("hidden");
+        } else {
+          customStoreWrap.classList.add("hidden");
+        }
+      });
+      document.getElementById("cancelAddBtn").addEventListener("click", closeAddModal);
+      document.getElementById("cancelAddX").addEventListener("click", closeAddModal);
+      addModal.addEventListener("click", function (e) {
+        if (e.target === addModal) closeAddModal();
+      });
+
+      document.getElementById("saveAddBtn").addEventListener("click", function () {
+        let store = addStoreSelect.value;
+        if (store === "__new__") {
+          store = customStoreInput.value.trim();
+          if (!store) {
+            showToast("請輸入新店家名稱");
+            return;
+          }
+        }
+        const name = document.getElementById("addName").value.trim();
+        if (!name) {
+          showToast("請輸入商品名稱");
+          return;
+        }
+        const newItem = {
+          id: String(Date.now()),
+          store: store,
+          name: name,
+          qty: document.getElementById("addQty").value.trim() || "1",
+          stars: Number(document.getElementById("addStars").value) || 3,
+          checked: false,
+          note: document.getElementById("addNote").value.trim(),
+          image: "",
+          price: "",
+          isCustom: true
+        };
+        items.push(newItem);
+        saveLocal();
+        render();
+        syncAddToSheet(newItem);
+
+        document.getElementById("addName").value = "";
+        document.getElementById("addQty").value = "1";
+        document.getElementById("addNote").value = "";
+        customStoreInput.value = "";
+        customStoreWrap.classList.add("hidden");
+        addStoreSelect.value = store;
+        closeAddModal();
+        showToast("已新增至「" + store + "」");
+      });
+
+      // 管理選單 Modal
+      const menuModal = document.getElementById("menuModal");
+      function closeMenuModal() {
+        menuModal.classList.add("hidden");
+      }
+      document.getElementById("menuBtn").addEventListener("click", function () {
+        menuModal.classList.remove("hidden");
+      });
+      document.getElementById("closeMenuBtn").addEventListener("click", closeMenuModal);
+      menuModal.addEventListener("click", function (e) {
+        if (e.target === menuModal) closeMenuModal();
+      });
+
+      document.getElementById("syncNowBtn").addEventListener("click", function () {
+        closeMenuModal();
+        loadFromSheet(true);
+      });
+
+      document.getElementById("resetCheckBtn").addEventListener("click", function () {
+        items.forEach(function (i) {
+          if (i.checked) {
+            i.checked = false;
+            syncUpdateToSheet(i.id, false, i.stars);
+          }
+        });
+        saveLocal();
+        render();
+        closeMenuModal();
+        showToast("已重置勾選狀態");
+      });
+
+      document.getElementById("restoreDefaultBtn").addEventListener("click", function () {
+        items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        starFilter = "all";
+        storeFilter = "all";
+        document.getElementById("starFilter").value = "all";
+        saveLocal();
+        render();
+        closeMenuModal();
+        showToast("已恢復預設清單");
+      });
+
+      // 立即初始化渲染 10 筆商品
+      render();
+      loadFromSheet(false);
+    } catch (err) {
+      document.getElementById("list").innerHTML =
+        '<div class="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-sm break-all">' +
+        '<strong>初始化失敗：</strong>' + err.message +
+        '</div>';
+    }
+  </script>
+</body>
+</html>
